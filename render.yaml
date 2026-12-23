@@ -9,7 +9,3 @@ services:
     envVars:
       - key: OPENROUTER_API_KEY
         sync: false
-      - key: OPENROUTER_CHAT_KEY
-        sync: false
-      - key: OPENROUTER_VISION_KEY
-        sync: false

@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Model Desk AI</title>
 <style>
@@ -48,7 +48,7 @@ function btn(label,fn,cls=''){let e=node('button',label,cls);e.onclick=fn;return
 const warn=s=>$('error').textContent=s
 function get(k,f=''){try{return localStorage.getItem(k)??f}catch{return f}}
 function save(k,v){try{localStorage.setItem(k,v)}catch{warn('Browser storage full. Export your chat before leaving.')}}
-let chats=[],current=null,files=[],busy=null,available={chat:true,vision:true},catalog=[{id:'openrouter/free',name:'Auto · Free',vision:true}]
+let chats=[],current=null,files=[],busy=null,configured=true,catalog=[{id:'openrouter/free',name:'Auto · Free',vision:true}]
 try{chats=JSON.parse(get('modelDeskConversations','[]')).filter(c=>Array.isArray(c.messages))}catch{}
 const main=document.querySelector('main'),feed=$('feed'),msg=$('message')
 const narrow=matchMedia('(max-width:760px)')
@@ -68,7 +68,7 @@ function sync(){
  $('picker').replaceChildren(...Array.from(source.options,o=>o.cloneNode(true)))
  $('picker').value=source.value
  $('badge').textContent=k==='chat'?'Chat':'Vision'
- $('route').textContent=!available[k]?'Missing '+k+' key':files.some(f=>f.kind==='video')?'6 frames per video · No audio':k==='vision'?'Vision model':files.length?'Text extraction':''
+ $('route').textContent=!configured?'Missing OpenRouter key':files.some(f=>f.kind==='video')?'6 frames per video · No audio':k==='vision'?'Vision model':files.length?'Text extraction':''
 }
 function populate(){
  for(const k of ['chat','vision']){
@@ -83,8 +83,8 @@ function populate(){
 $('picker').onchange=e=>{const s=$(mode());s.value=e.target.value;s.onchange()}
 populate()
 fetch('/api/models').then(r=>r.json()).then(d=>{
- catalog=d.models;available=d;populate()
- $('keys').textContent='Chat '+(d.chat?'configured':'key missing')+' · Vision '+(d.vision?'configured':'key missing')+' · Free OpenRouter models'
+ catalog=d.models;configured=d.configured;populate()
+ $('keys').textContent=configured?'OpenRouter key configured · Free models':'OpenRouter key missing'
  if(catalog.length===1)warn('Only Auto is available right now. Reload to refresh the list.')
 }).catch(()=>warn('Model list unavailable. Auto is selected. Check the server.'))
 function title(c){return c.title||c.messages[0]?.content.slice(0,44)||'New chat'}
@@ -227,14 +227,13 @@ function lock(on){
 }
 async function send(input=msg.value.trim(),retry=false){
  if(busy||(!input&&!files.length))return
- const k=mode()
- if(!available[k]){warn('Set the '+k+' API key in Render first.');return}
+ if(!configured){warn('Set OPENROUTER_API_KEY in Render first.');return}
  const controller=busy=new AbortController(),signal=controller.signal
  const old=current?.messages||[],history=retry?old.slice(0,-2):old
  const names=files.map(f=>f.file.name)
  const q={role:'user',prompt:input,attached:!!names.length,content:[input,names.length?'Attached: '+names.join(', '):''].filter(Boolean).join('\n')}
  const form=new FormData()
- form.set('model',$(k).value);form.set('instruction',$('instructions').value)
+ form.set('model',$(mode()).value);form.set('instruction',$('instructions').value)
  form.set('history',JSON.stringify(history.slice(-20).map(({role,content})=>({role,content}))))
  form.set('prompt',input+(files.some(f=>f.kind==='video')?'\nVideo supplied as six chronological frames per clip without audio. Describe only visible evidence.':''))
  lock(true);warn('');$('route').textContent='Preparing…'

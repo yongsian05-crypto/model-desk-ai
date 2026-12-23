@@ -1,4 +1,4 @@
-﻿import base64
+import base64
 import io
 import json
 import os
@@ -20,9 +20,8 @@ catalog = []
 expires = 0
 
 
-def key(mode):
-    return (os.getenv("OPENROUTER_" + mode.upper() + "_KEY", "").strip()
-            or os.getenv("OPENROUTER_API_KEY", "").strip())
+def key():
+    return os.getenv("OPENROUTER_API_KEY", "").strip()
 
 
 @app.get("/")
@@ -68,7 +67,7 @@ def models():
 
 @app.get("/api/models")
 def options():
-    return jsonify(models=models(), chat=bool(key("chat")), vision=bool(key("vision")))
+    return jsonify(models=models(), configured=bool(key()))
 
 
 def document(file):
@@ -103,10 +102,9 @@ def document(file):
 def chat():
     pictures = request.files.getlist("images")
     docs = request.files.getlist("documents")
-    mode = "vision" if pictures else "chat"
-    token = key(mode)
+    token = key()
     if not token:
-        return jsonify(error=f"Configure the {mode} key in Render first."), 503
+        return jsonify(error="Set OPENROUTER_API_KEY in Render first."), 503
     if len(pictures) > 12 or len(docs) > 4:
         return jsonify(error="Too many attachments."), 400
     model = request.form.get("model", "openrouter/free")

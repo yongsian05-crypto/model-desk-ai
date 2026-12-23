@@ -1,4 +1,4 @@
-﻿# Model Desk AI • Studio
+# Model Desk AI • Studio
 
 Replace the files at the root of your Model Desk AI repository with the contents of this ZIP. Keep the names unchanged. The browser must load the page from Flask, not by opening index.html locally.
 
@@ -6,15 +6,9 @@ Replace the files at the root of your Model Desk AI repository with the contents
 
 Use the repository root. Build with `pip install -r requirements.txt` and start with `gunicorn --timeout 150 server:app`. The health path is /health. For an existing service, update Environment and deploy the latest commit. Editing render.yaml alone might not change an existing manually configured service.
 
-Use OpenRouter keys only. Set the following environment variables in Render. Keep values out of GitHub, the web page and exported chats.
+Set **OPENROUTER_API_KEY** in Render under Environment. This single server-side OpenRouter key handles chat, documents, images and video frames. Keep the value out of GitHub. Model selection is independent of the key.
 
-| Variable | When used |
-| --- | --- |
-| OPENROUTER_CHAT_KEY | Text, source files, DOCX and PDF text |
-| OPENROUTER_VISION_KEY | Photos, sampled video frames and mixed requests containing images |
-| OPENROUTER_API_KEY | Fallback for either missing key, compatible with the previous release |
-
-For one key, set only the fallback. For strict separation, set both dedicated keys and leave the fallback empty. Leave unused values blank if prompted during Blueprint creation. Changing models does not change which key handles a request. Keys are selected by attachment type.
+For an existing service, check that the main key is present, deploy this release, and test chat and a sample image. Older dedicated key settings are ignored and can then be removed from Render. No new key is needed if the main key is already active.
 
 ## Use
 
